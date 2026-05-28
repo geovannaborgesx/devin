@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - GestaoRH</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+
+    <div class="app-layout">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>GestaoRH</h2>
+                <p>Painel do Funcionario</p>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html" class="active">
+                    <span class="nav-icon">&#127968;</span> Inicio
+                </a>
+                <a href="ponto.html">
+                    <span class="nav-icon">&#128337;</span> Folha de Ponto
+                </a>
+                <a href="pagamento.html">
+                    <span class="nav-icon">&#128176;</span> Folha de Pagamento
+                </a>
+                <a href="chat-funcionario.html">
+                    <span class="nav-icon">&#128172;</span> Chat
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar"></div>
+                    <div>
+                        <div class="user-name" id="user-name"></div>
+                        <div class="user-role" id="user-role"></div>
+                    </div>
+                </div>
+                <a href="#" onclick="logout()" class="sidebar-nav" style="padding: 0 12px;">
+                    <span style="color: rgba(255,255,255,0.7); font-size: 14px; padding: 12px 16px; display:flex; align-items:center; gap:12px;">
+                        <span class="nav-icon">&#128682;</span> Sair
+                    </span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Bem-vindo, <span id="welcome-name"></span>!</h1>
+                    <p>Painel do funcionario - <span id="today-date"></span></p>
+                </div>
+            </div>
+
+            <div id="alert-container"></div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon blue">&#128197;</div>
+                    <div class="stat-info">
+                        <h4 id="stat-dias">-</h4>
+                        <p>Dias trabalhados este mes</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon green">&#128176;</div>
+                    <div class="stat-info">
+                        <h4 id="stat-salario">-</h4>
+                        <p>Salario Bruto</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon yellow">&#9200;</div>
+                    <div class="stat-info">
+                        <h4 id="stat-extras">-</h4>
+                        <p>Horas extras este mes</p>
+                    </div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-icon blue">&#128188;</div>
+                    <div class="stat-info">
+                        <h4 id="stat-cargo">-</h4>
+                        <p>Cargo</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick actions -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Acoes Rapidas</h3>
+                </div>
+                <div class="card-body" style="display: flex; gap: 16px; flex-wrap: wrap;">
+                    <a href="ponto.html" class="btn btn-primary">&#128337; Registrar Ponto</a>
+                    <a href="pagamento.html" class="btn btn-secondary">&#128176; Ver Folha de Pagamento</a>
+                    <a href="chat-funcionario.html" class="btn btn-secondary">&#128172; Abrir Chat</a>
+                </div>
+            </div>
+
+            <!-- Mini calendar current month -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h3>Calendario do Mes</h3>
+                </div>
+                <div class="card-body">
+                    <div class="calendar-legend">
+                        <div class="legend-item"><div class="legend-dot green"></div> Trabalhou</div>
+                        <div class="legend-item"><div class="legend-dot red"></div> Nao trabalhou</div>
+                        <div class="legend-item"><div class="legend-dot yellow"></div> Feriado</div>
+                    </div>
+                    <div id="mini-calendar" class="calendar-grid" style="max-width: 320px; margin: 0 auto;"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/calendar.js"></script>
+    <script>
+        const user = requireLogin();
+        if (user) {
+            document.getElementById('user-avatar').textContent = getInitials(user.nome);
+            document.getElementById('user-name').textContent = user.nome;
+            document.getElementById('user-role').textContent = user.cargo || 'Funcionario';
+            document.getElementById('welcome-name').textContent = user.nome.split(' ')[0];
+            document.getElementById('today-date').textContent = new Date().toLocaleDateString('pt-BR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            document.getElementById('stat-salario').textContent = formatCurrency(user.salario_bruto);
+            document.getElementById('stat-cargo').textContent = user.cargo || 'N/A';
+
+            loadDashboardData();
+        }
+
+        async function loadDashboardData() {
+            const mes = new Date().getMonth() + 1;
+            const ano = new Date().getFullYear();
+
+            try {
+                const pontoRes = await API.get(`api/ponto.php?action=listar&mes=${mes}&ano=${ano}`);
+                const registros = pontoRes.registros || [];
+                document.getElementById('stat-dias').textContent = registros.filter(r => r.hora_entrada).length;
+                document.getElementById('stat-extras').textContent = registros.filter(r => r.is_hora_extra).length;
+
+                const calRes = await API.get(`api/ponto.php?action=calendario&ano=${ano}`);
+                renderSingleMonth(
+                    document.getElementById('mini-calendar'),
+                    mes - 1, ano,
+                    calRes.dias_trabalhados || [],
+                    calRes.feriados || []
+                );
+            } catch (err) {
+                document.getElementById('stat-dias').textContent = '0';
+                document.getElementById('stat-extras').textContent = '0';
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+    </script>
+</body>
+</html>

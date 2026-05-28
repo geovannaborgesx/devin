@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Sistema de Gestao de Funcionarios</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="logo">
+                <div class="icon">&#128100;</div>
+                <h1>GestaoRH</h1>
+                <p>Sistema de Gestao de Funcionarios</p>
+            </div>
+
+            <div id="alert-container"></div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label for="email">Email</label>
+                    <input type="email" id="email" placeholder="seu@email.com" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="senha">Senha</label>
+                    <input type="password" id="senha" placeholder="Sua senha" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="btn-login">
+                    Entrar
+                </button>
+            </form>
+
+            <div class="auth-links">
+                <p>Nao tem conta? <a href="cadastro.html">Cadastre-se</a></p>
+                <p class="mt-2"><a href="admin-login.html">Acesso Administrativo</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (localStorage.getItem('user')) {
+            const user = JSON.parse(localStorage.getItem('user'));
+            window.location.href = user.role === 'admin' ? 'admin.html' : 'dashboard.html';
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-login');
+            btn.disabled = true;
+            btn.textContent = 'Entrando...';
+
+            try {
+                const res = await API.post('api/auth.php?action=login', {
+                    email: document.getElementById('email').value,
+                    senha: document.getElementById('senha').value
+                });
+
+                if (res.success) {
+                    localStorage.setItem('user', JSON.stringify(res.user));
+                    window.location.href = res.user.role === 'admin' ? 'admin.html' : 'dashboard.html';
+                } else {
+                    showAlert(res.error || 'Erro ao fazer login', 'error');
+                }
+            } catch (err) {
+                showAlert('Erro de conexao. Tente novamente.', 'error');
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Entrar';
+        });
+
+        function showAlert(msg, type) {
+            document.getElementById('alert-container').innerHTML =
+                `<div class="alert alert-${type}">${msg}</div>`;
+            setTimeout(() => {
+                document.getElementById('alert-container').innerHTML = '';
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

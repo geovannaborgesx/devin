@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Folha de Ponto - GestaoRH</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>GestaoRH</h2>
+                <p>Painel do Funcionario</p>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="dashboard.html"><span class="nav-icon">&#127968;</span> Inicio</a>
+                <a href="ponto.html" class="active"><span class="nav-icon">&#128337;</span> Folha de Ponto</a>
+                <a href="pagamento.html"><span class="nav-icon">&#128176;</span> Folha de Pagamento</a>
+                <a href="chat-funcionario.html"><span class="nav-icon">&#128172;</span> Chat</a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar"></div>
+                    <div>
+                        <div class="user-name" id="user-name"></div>
+                        <div class="user-role" id="user-role"></div>
+                    </div>
+                </div>
+                <a href="#" onclick="logout()" style="color: rgba(255,255,255,0.7); font-size: 14px; padding: 12px 16px; display:flex; align-items:center; gap:12px; text-decoration:none;">
+                    <span class="nav-icon">&#128682;</span> Sair
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1>Folha de Ponto</h1>
+                    <p>Registre e acompanhe seus horarios</p>
+                </div>
+                <button class="btn btn-primary" onclick="openRegistroPonto()">&#10010; Registrar Ponto</button>
+            </div>
+
+            <div id="alert-container"></div>
+
+            <!-- Month selector -->
+            <div class="month-tabs" id="month-tabs"></div>
+
+            <!-- Registros table -->
+            <div class="card mb-4">
+                <div class="card-header">
+                    <h3>Registros de Ponto - <span id="month-label"></span></h3>
+                </div>
+                <div class="card-body">
+                    <div class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Data</th>
+                                    <th>Nome</th>
+                                    <th>Entrada</th>
+                                    <th>Saida</th>
+                                    <th>Horas</th>
+                                    <th>Tipo</th>
+                                </tr>
+                            </thead>
+                            <tbody id="ponto-table"></tbody>
+                        </table>
+                    </div>
+                    <div id="ponto-empty" class="text-center mt-4 hidden" style="padding: 40px; color: var(--gray-400);">
+                        Nenhum registro neste mes
+                    </div>
+                </div>
+            </div>
+
+            <!-- Calendar section -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Calendario Anual 2026</h3>
+                </div>
+                <div class="card-body">
+                    <div class="calendar-legend">
+                        <div class="legend-item"><div class="legend-dot green"></div> Trabalhou</div>
+                        <div class="legend-item"><div class="legend-dot red"></div> Nao trabalhou</div>
+                        <div class="legend-item"><div class="legend-dot yellow"></div> Feriado</div>
+                    </div>
+                    <div id="calendar-year" class="calendar-grid"></div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal Registrar Ponto -->
+    <div class="modal-overlay" id="modal-ponto">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Registrar Ponto</h3>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="ponto-form">
+                    <div class="form-group">
+                        <label for="ponto-data">Data</label>
+                        <input type="date" id="ponto-data" required>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="ponto-entrada">Hora Entrada</label>
+                            <input type="time" id="ponto-entrada">
+                        </div>
+                        <div class="form-group">
+                            <label for="ponto-saida">Hora Saida</label>
+                            <input type="time" id="ponto-saida">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="ponto-obs">Observacao</label>
+                        <input type="text" id="ponto-obs" placeholder="Opcional">
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarPonto()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script src="js/calendar.js"></script>
+    <script>
+        const user = requireLogin();
+        let currentMonth = new Date().getMonth() + 1;
+        let currentYear = 2026;
+
+        if (user) {
+            document.getElementById('user-avatar').textContent = getInitials(user.nome);
+            document.getElementById('user-name').textContent = user.nome;
+            document.getElementById('user-role').textContent = user.cargo || 'Funcionario';
+            renderMonthTabs();
+            loadPontos();
+            loadCalendar();
+        }
+
+        function renderMonthTabs() {
+            const tabs = document.getElementById('month-tabs');
+            tabs.innerHTML = '';
+            MESES.forEach((mes, i) => {
+                const btn = document.createElement('button');
+                btn.className = 'month-tab' + (i + 1 === currentMonth ? ' active' : '');
+                btn.textContent = mes.substring(0, 3);
+                btn.onclick = () => {
+                    currentMonth = i + 1;
+                    document.querySelectorAll('.month-tab').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    loadPontos();
+                };
+                tabs.appendChild(btn);
+            });
+        }
+
+        async function loadPontos() {
+            document.getElementById('month-label').textContent = MESES[currentMonth - 1] + ' ' + currentYear;
+
+            try {
+                const res = await API.get(`api/ponto.php?action=listar&mes=${currentMonth}&ano=${currentYear}`);
+                const registros = res.registros || [];
+                const tbody = document.getElementById('ponto-table');
+                const empty = document.getElementById('ponto-empty');
+
+                if (registros.length === 0) {
+                    tbody.innerHTML = '';
+                    empty.classList.remove('hidden');
+                    return;
+                }
+
+                empty.classList.add('hidden');
+                tbody.innerHTML = registros.map(r => {
+                    let horas = '-';
+                    if (r.hora_entrada && r.hora_saida) {
+                        const [eh, em] = r.hora_entrada.split(':').map(Number);
+                        const [sh, sm] = r.hora_saida.split(':').map(Number);
+                        const diff = (sh * 60 + sm) - (eh * 60 + em);
+                        horas = `${Math.floor(diff / 60)}h ${diff % 60}m`;
+                    }
+                    return `<tr>
+                        <td>${formatDate(r.data)}</td>
+                        <td>${r.funcionario_nome || user.nome}</td>
+                        <td>${formatTime(r.hora_entrada)}</td>
+                        <td>${formatTime(r.hora_saida)}</td>
+                        <td>${horas}</td>
+                        <td>${r.is_hora_extra ? '<span class="badge-status extra">Hora Extra</span>' : '<span class="badge-status active">Normal</span>'}</td>
+                    </tr>`;
+                }).join('');
+            } catch (err) {
+                showAlert('Erro ao carregar registros', 'error');
+            }
+        }
+
+        async function loadCalendar() {
+            try {
+                const res = await API.get(`api/ponto.php?action=calendario&ano=${currentYear}`);
+                renderCalendarYear('calendar-year', currentYear, res.dias_trabalhados || [], res.feriados || []);
+            } catch (err) {
+                console.error('Erro ao carregar calendario');
+            }
+        }
+
+        function openRegistroPonto() {
+            document.getElementById('ponto-data').value = new Date().toISOString().split('T')[0];
+            const now = new Date();
+            document.getElementById('ponto-entrada').value = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+            document.getElementById('modal-ponto').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('modal-ponto').classList.remove('active');
+        }
+
+        async function salvarPonto() {
+            const data = {
+                data: document.getElementById('ponto-data').value,
+                hora_entrada: document.getElementById('ponto-entrada').value || null,
+                hora_saida: document.getElementById('ponto-saida').value || null,
+                observacao: document.getElementById('ponto-obs').value
+            };
+
+            if (!data.data) {
+                showAlert('Data e obrigatoria', 'error');
+                return;
+            }
+
+            try {
+                const res = await API.post('api/ponto.php?action=registrar', data);
+                if (res.success) {
+                    showAlert(res.message, 'success');
+                    closeModal();
+                    loadPontos();
+                    loadCalendar();
+                } else {
+                    showAlert(res.error, 'error');
+                }
+            } catch (err) {
+                showAlert('Erro ao registrar ponto', 'error');
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+    </script>
+</body>
+</html>
