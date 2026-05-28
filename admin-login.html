@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login Administrativo - GestaoRH</title>
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="auth-container">
+        <div class="auth-card">
+            <div class="logo">
+                <div class="icon" style="background: linear-gradient(135deg, #1e3a5f, #1a56db);">&#128274;</div>
+                <h1>Painel Admin</h1>
+                <p>Acesso restrito a administradores</p>
+            </div>
+
+            <div id="alert-container"></div>
+
+            <form id="admin-login-form">
+                <div class="form-group">
+                    <label for="admin-id">ID do Administrador</label>
+                    <input type="number" id="admin-id" placeholder="Seu ID" required min="1">
+                </div>
+
+                <div class="form-group">
+                    <label for="admin-senha">Senha</label>
+                    <input type="password" id="admin-senha" placeholder="Sua senha" required>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="btn-admin-login">
+                    Entrar como Administrador
+                </button>
+            </form>
+
+            <div class="auth-links">
+                <p><a href="index.html">Voltar ao login de funcionario</a></p>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        if (localStorage.getItem('user')) {
+            const user = JSON.parse(localStorage.getItem('user'));
+            if (user.role === 'admin') window.location.href = 'admin.html';
+        }
+
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('btn-admin-login');
+            btn.disabled = true;
+            btn.textContent = 'Entrando...';
+
+            try {
+                const res = await API.post('api/auth.php?action=admin-login', {
+                    id: document.getElementById('admin-id').value,
+                    senha: document.getElementById('admin-senha').value
+                });
+
+                if (res.success) {
+                    localStorage.setItem('user', JSON.stringify(res.user));
+                    window.location.href = 'admin.html';
+                } else {
+                    showAlert(res.error || 'ID ou senha incorretos', 'error');
+                }
+            } catch (err) {
+                showAlert('Erro de conexao. Tente novamente.', 'error');
+            }
+
+            btn.disabled = false;
+            btn.textContent = 'Entrar como Administrador';
+        });
+
+        function showAlert(msg, type) {
+            document.getElementById('alert-container').innerHTML =
+                `<div class="alert alert-${type}">${msg}</div>`;
+        }
+    </script>
+</body>
+</html>

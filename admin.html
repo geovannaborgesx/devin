@@ -1,0 +1,774 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Painel Administrativo - GestaoRH</title>
+    <link rel="stylesheet" href="css/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+</head>
+<body>
+    <button class="menu-toggle" onclick="toggleSidebar()">&#9776;</button>
+
+    <div class="app-layout">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-header">
+                <h2>GestaoRH</h2>
+                <p>Painel Administrativo</p>
+            </div>
+            <nav class="sidebar-nav">
+                <a href="#" class="active" onclick="showSection('dashboard')">
+                    <span class="nav-icon">&#128202;</span> Dashboard
+                </a>
+                <a href="#" onclick="showSection('funcionarios')">
+                    <span class="nav-icon">&#128101;</span> Funcionarios
+                </a>
+                <a href="#" onclick="showSection('cadastrar')">
+                    <span class="nav-icon">&#10010;</span> Cadastrar
+                </a>
+                <a href="#" onclick="showSection('desempenho')">
+                    <span class="nav-icon">&#128200;</span> Desempenho
+                </a>
+                <a href="#" onclick="showSection('chat')">
+                    <span class="nav-icon">&#128172;</span> Chat
+                </a>
+            </nav>
+            <div class="sidebar-footer">
+                <div class="user-info">
+                    <div class="user-avatar" id="user-avatar"></div>
+                    <div>
+                        <div class="user-name" id="user-name"></div>
+                        <div class="user-role">Administrador</div>
+                    </div>
+                </div>
+                <a href="#" onclick="logout()" style="color: rgba(255,255,255,0.7); font-size: 14px; padding: 12px 16px; display:flex; align-items:center; gap:12px; text-decoration:none;">
+                    <span class="nav-icon">&#128682;</span> Sair
+                </a>
+            </div>
+        </aside>
+
+        <main class="main-content">
+            <!-- DASHBOARD SECTION -->
+            <section id="section-dashboard">
+                <div class="page-header">
+                    <div>
+                        <h1>Dashboard</h1>
+                        <p>Visao geral da empresa</p>
+                    </div>
+                </div>
+
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-icon blue">&#128101;</div>
+                        <div class="stat-info">
+                            <h4 id="dash-total-func">-</h4>
+                            <p>Funcionarios Ativos</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon green">&#128337;</div>
+                        <div class="stat-info">
+                            <h4 id="dash-pontos-hoje">-</h4>
+                            <p>Pontos Hoje</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon yellow">&#128176;</div>
+                        <div class="stat-info">
+                            <h4 id="dash-folha">-</h4>
+                            <p>Folha Mensal Total</p>
+                        </div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-icon red">&#128172;</div>
+                        <div class="stat-info">
+                            <h4 id="dash-msgs">-</h4>
+                            <p>Mensagens Nao Lidas</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chart -->
+                <div class="chart-container">
+                    <h3>Crescimento da Empresa - Network</h3>
+                    <canvas id="chart-crescimento" height="100"></canvas>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 20px;">
+                    <div class="chart-container">
+                        <h3>Receita vs Despesas</h3>
+                        <canvas id="chart-financeiro" height="120"></canvas>
+                    </div>
+                    <div class="chart-container">
+                        <h3>Evolucao Funcionarios</h3>
+                        <canvas id="chart-funcionarios" height="120"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- FUNCIONARIOS SECTION -->
+            <section id="section-funcionarios" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Funcionarios</h1>
+                        <p>Gerenciar fichas dos funcionarios</p>
+                    </div>
+                    <button class="btn btn-primary" onclick="showSection('cadastrar')">&#10010; Novo Funcionario</button>
+                </div>
+
+                <div id="alert-container"></div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Nome</th>
+                                        <th>Email</th>
+                                        <th>CPF</th>
+                                        <th>Cargo</th>
+                                        <th>Departamento</th>
+                                        <th>Salario</th>
+                                        <th>Status</th>
+                                        <th>Acoes</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="func-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CADASTRAR SECTION -->
+            <section id="section-cadastrar" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Cadastrar Funcionario</h1>
+                        <p>Adicionar novo funcionario ao sistema</p>
+                    </div>
+                </div>
+
+                <div id="alert-cadastrar"></div>
+
+                <div class="card">
+                    <div class="card-body">
+                        <form id="admin-cadastro-form">
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Nome Completo</label>
+                                    <input type="text" id="ac-nome" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>Email</label>
+                                    <input type="email" id="ac-email" required>
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Telefone</label>
+                                    <input type="tel" id="ac-telefone" required>
+                                </div>
+                                <div class="form-group">
+                                    <label>CPF</label>
+                                    <input type="text" id="ac-cpf" required maxlength="14">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Senha</label>
+                                    <input type="password" id="ac-senha" required minlength="6">
+                                </div>
+                                <div class="form-group">
+                                    <label>Cargo</label>
+                                    <input type="text" id="ac-cargo">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Departamento</label>
+                                    <input type="text" id="ac-departamento">
+                                </div>
+                                <div class="form-group">
+                                    <label>Salario Bruto (R$)</label>
+                                    <input type="number" id="ac-salario" step="0.01" min="0">
+                                </div>
+                            </div>
+                            <div class="form-row">
+                                <div class="form-group">
+                                    <label>Vale Transporte (R$)</label>
+                                    <input type="number" id="ac-vt" step="0.01" min="0">
+                                </div>
+                                <div class="form-group">
+                                    <label>Vale Alimentacao (R$)</label>
+                                    <input type="number" id="ac-va" step="0.01" min="0">
+                                </div>
+                            </div>
+                            <button type="submit" class="btn btn-primary">Cadastrar Funcionario</button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- DESEMPENHO SECTION -->
+            <section id="section-desempenho" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Desempenho da Empresa</h1>
+                        <p>Metricas e grafico de crescimento</p>
+                    </div>
+                </div>
+
+                <div class="chart-container">
+                    <h3>Grafico Network - Crescimento Empresarial 2026</h3>
+                    <canvas id="chart-network" height="120"></canvas>
+                </div>
+
+                <div class="card">
+                    <div class="card-header">
+                        <h3>Dados Mensais</h3>
+                    </div>
+                    <div class="card-body">
+                        <div class="table-container">
+                            <table>
+                                <thead>
+                                    <tr>
+                                        <th>Mes</th>
+                                        <th>Receita</th>
+                                        <th>Despesas</th>
+                                        <th>Lucro</th>
+                                        <th>Funcionarios</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="desempenho-table"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- CHAT SECTION -->
+            <section id="section-chat" class="hidden">
+                <div class="page-header">
+                    <div>
+                        <h1>Chat com Funcionarios</h1>
+                        <p>Comunique-se com a equipe</p>
+                    </div>
+                </div>
+
+                <div class="chat-layout">
+                    <div class="chat-contacts">
+                        <div class="chat-contacts-header">Funcionarios</div>
+                        <div id="admin-contacts-list"></div>
+                    </div>
+
+                    <div class="chat-window">
+                        <div class="chat-window-header" id="admin-chat-header" style="display:none;">
+                            <div class="contact-avatar" id="admin-chat-avatar"></div>
+                            <div>
+                                <strong id="admin-chat-name"></strong>
+                                <p style="font-size: 12px; color: var(--gray-500);" id="admin-chat-role"></p>
+                            </div>
+                        </div>
+                        <div class="chat-messages" id="admin-chat-messages">
+                            <div class="chat-empty">Selecione um funcionario para conversar</div>
+                        </div>
+                        <div class="chat-input" id="admin-chat-input" style="display:none;">
+                            <input type="text" id="admin-msg-input" placeholder="Digite sua mensagem..." onkeypress="if(event.key==='Enter')adminEnviarMsg()">
+                            <button class="btn btn-primary" onclick="adminEnviarMsg()">Enviar</button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- Modal Edit Employee -->
+    <div class="modal-overlay" id="modal-edit">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <h3>Editar Funcionario</h3>
+                <button class="modal-close" onclick="closeEditModal()">&times;</button>
+            </div>
+            <div class="modal-body">
+                <form id="edit-form">
+                    <input type="hidden" id="edit-id">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Nome</label>
+                            <input type="text" id="edit-nome" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="edit-email" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Telefone</label>
+                            <input type="tel" id="edit-telefone">
+                        </div>
+                        <div class="form-group">
+                            <label>Cargo</label>
+                            <input type="text" id="edit-cargo">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Departamento</label>
+                            <input type="text" id="edit-departamento">
+                        </div>
+                        <div class="form-group">
+                            <label>Salario Bruto</label>
+                            <input type="number" id="edit-salario" step="0.01">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Vale Transporte</label>
+                            <input type="number" id="edit-vt" step="0.01">
+                        </div>
+                        <div class="form-group">
+                            <label>Vale Alimentacao</label>
+                            <input type="number" id="edit-va" step="0.01">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Perfil</label>
+                            <select id="edit-role">
+                                <option value="funcionario">Funcionario</option>
+                                <option value="rh">RH</option>
+                                <option value="coordenacao">Coordenacao</option>
+                                <option value="admin">Administrador</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label>Status</label>
+                            <select id="edit-ativo">
+                                <option value="1">Ativo</option>
+                                <option value="0">Inativo</option>
+                            </select>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeEditModal()">Cancelar</button>
+                <button class="btn btn-primary" onclick="salvarEdicao()">Salvar</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="js/api.js"></script>
+    <script>
+        const user = requireAdminLogin();
+        let adminSelectedContact = null;
+        let adminChatInterval = null;
+
+        if (user) {
+            document.getElementById('user-avatar').textContent = getInitials(user.nome);
+            document.getElementById('user-name').textContent = user.nome;
+            loadDashboard();
+        }
+
+        function showSection(name) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('section-' + name).classList.remove('hidden');
+            document.querySelectorAll('.sidebar-nav a').forEach(a => a.classList.remove('active'));
+            event.currentTarget.classList.add('active');
+
+            if (name === 'dashboard') loadDashboard();
+            if (name === 'funcionarios') loadFuncionarios();
+            if (name === 'desempenho') loadDesempenho();
+            if (name === 'chat') loadAdminContacts();
+        }
+
+        // ===== DASHBOARD =====
+        async function loadDashboard() {
+            try {
+                const dash = await API.get('api/admin.php?action=dashboard');
+                document.getElementById('dash-total-func').textContent = dash.total_funcionarios;
+                document.getElementById('dash-pontos-hoje').textContent = dash.pontos_hoje;
+                document.getElementById('dash-folha').textContent = formatCurrency(dash.folha_total);
+                document.getElementById('dash-msgs').textContent = dash.mensagens_nao_lidas;
+
+                const desemp = await API.get('api/admin.php?action=desempenho&ano=2026');
+                renderCharts(desemp.desempenho || []);
+            } catch (err) {
+                console.error('Erro ao carregar dashboard');
+            }
+        }
+
+        function renderCharts(data) {
+            const labels = data.map(d => MESES[d.mes - 1].substring(0, 3));
+            const receitas = data.map(d => parseFloat(d.receita));
+            const despesas = data.map(d => parseFloat(d.despesas));
+            const lucros = data.map(d => parseFloat(d.lucro));
+            const funcs = data.map(d => d.num_funcionarios);
+
+            // Network Growth Chart
+            const ctx1 = document.getElementById('chart-crescimento');
+            if (ctx1._chart) ctx1._chart.destroy();
+            ctx1._chart = new Chart(ctx1, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Receita', data: receitas, borderColor: '#1a56db', backgroundColor: 'rgba(26,86,219,0.1)', fill: true, tension: 0.4 },
+                        { label: 'Lucro', data: lucros, borderColor: '#10b981', backgroundColor: 'rgba(16,185,129,0.1)', fill: true, tension: 0.4 },
+                        { label: 'Despesas', data: despesas, borderColor: '#ef4444', backgroundColor: 'rgba(239,68,68,0.1)', fill: true, tension: 0.4 }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: true, ticks: { callback: v => 'R$ ' + (v/1000).toFixed(0) + 'k' } } }
+                }
+            });
+
+            // Financial Chart
+            const ctx2 = document.getElementById('chart-financeiro');
+            if (ctx2._chart) ctx2._chart.destroy();
+            ctx2._chart = new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels,
+                    datasets: [
+                        { label: 'Receita', data: receitas, backgroundColor: '#3b82f6' },
+                        { label: 'Despesas', data: despesas, backgroundColor: '#ef4444' }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    plugins: { legend: { position: 'top' } },
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+
+            // Employees Chart
+            const ctx3 = document.getElementById('chart-funcionarios');
+            if (ctx3._chart) ctx3._chart.destroy();
+            ctx3._chart = new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels,
+                    datasets: [{
+                        label: 'Funcionarios',
+                        data: funcs,
+                        borderColor: '#0ea5e9',
+                        backgroundColor: 'rgba(14,165,233,0.2)',
+                        fill: true,
+                        tension: 0.4,
+                        pointRadius: 6,
+                        pointBackgroundColor: '#0ea5e9'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: { y: { beginAtZero: true } }
+                }
+            });
+        }
+
+        // ===== FUNCIONARIOS =====
+        async function loadFuncionarios() {
+            try {
+                const res = await API.get('api/admin.php?action=funcionarios');
+                const funcs = res.funcionarios || [];
+                document.getElementById('func-table').innerHTML = funcs.map(f => `
+                    <tr>
+                        <td><strong>${f.id}</strong></td>
+                        <td>${f.nome}</td>
+                        <td>${f.email}</td>
+                        <td>${f.cpf}</td>
+                        <td>${f.cargo || '-'}</td>
+                        <td>${f.departamento || '-'}</td>
+                        <td>${formatCurrency(f.salario_bruto)}</td>
+                        <td><span class="badge-status ${f.ativo ? 'active' : 'inactive'}">${f.ativo ? 'Ativo' : 'Inativo'}</span></td>
+                        <td>
+                            <button class="btn btn-sm btn-secondary" onclick="editarFunc(${f.id})">Editar</button>
+                            <button class="btn btn-sm btn-primary" onclick="gerarFolha(${f.id})">Gerar Folha</button>
+                        </td>
+                    </tr>
+                `).join('');
+            } catch (err) {
+                showAlert('Erro ao carregar funcionarios', 'error');
+            }
+        }
+
+        async function editarFunc(id) {
+            try {
+                const res = await API.get(`api/admin.php?action=funcionario&id=${id}`);
+                const f = res.funcionario;
+                document.getElementById('edit-id').value = f.id;
+                document.getElementById('edit-nome').value = f.nome;
+                document.getElementById('edit-email').value = f.email;
+                document.getElementById('edit-telefone').value = f.telefone;
+                document.getElementById('edit-cargo').value = f.cargo || '';
+                document.getElementById('edit-departamento').value = f.departamento || '';
+                document.getElementById('edit-salario').value = f.salario_bruto;
+                document.getElementById('edit-vt').value = f.vale_transporte || 0;
+                document.getElementById('edit-va').value = f.vale_alimentacao || 0;
+                document.getElementById('edit-role').value = f.role;
+                document.getElementById('edit-ativo').value = f.ativo;
+                document.getElementById('modal-edit').classList.add('active');
+            } catch (err) {
+                showAlert('Erro ao carregar funcionario', 'error');
+            }
+        }
+
+        function closeEditModal() {
+            document.getElementById('modal-edit').classList.remove('active');
+        }
+
+        async function salvarEdicao() {
+            const data = {
+                id: document.getElementById('edit-id').value,
+                nome: document.getElementById('edit-nome').value,
+                email: document.getElementById('edit-email').value,
+                telefone: document.getElementById('edit-telefone').value,
+                cargo: document.getElementById('edit-cargo').value,
+                departamento: document.getElementById('edit-departamento').value,
+                salario_bruto: parseFloat(document.getElementById('edit-salario').value) || 0,
+                vale_transporte: parseFloat(document.getElementById('edit-vt').value) || 0,
+                vale_alimentacao: parseFloat(document.getElementById('edit-va').value) || 0,
+                role: document.getElementById('edit-role').value,
+                ativo: parseInt(document.getElementById('edit-ativo').value)
+            };
+
+            try {
+                const res = await API.post('api/admin.php?action=atualizar-funcionario', data);
+                if (res.success) {
+                    closeEditModal();
+                    loadFuncionarios();
+                    showAlert('Funcionario atualizado com sucesso', 'success');
+                } else {
+                    showAlert(res.error, 'error');
+                }
+            } catch (err) {
+                showAlert('Erro ao salvar', 'error');
+            }
+        }
+
+        async function gerarFolha(funcId) {
+            const mes = new Date().getMonth() + 1;
+            const ano = new Date().getFullYear();
+            try {
+                const res = await API.post('api/pagamento.php?action=gerar', { funcionario_id: funcId, mes, ano });
+                if (res.success) {
+                    showAlert('Folha de pagamento gerada com sucesso', 'success');
+                } else {
+                    showAlert(res.error, 'error');
+                }
+            } catch (err) {
+                showAlert('Erro ao gerar folha', 'error');
+            }
+        }
+
+        // ===== CADASTRAR =====
+        document.getElementById('admin-cadastro-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const res = await API.post('api/auth.php?action=register', {
+                    nome: document.getElementById('ac-nome').value,
+                    email: document.getElementById('ac-email').value,
+                    telefone: document.getElementById('ac-telefone').value,
+                    cpf: document.getElementById('ac-cpf').value,
+                    senha: document.getElementById('ac-senha').value,
+                    cargo: document.getElementById('ac-cargo').value,
+                    departamento: document.getElementById('ac-departamento').value,
+                    salario_bruto: parseFloat(document.getElementById('ac-salario').value) || 0,
+                    vale_transporte: parseFloat(document.getElementById('ac-vt').value) || 0,
+                    vale_alimentacao: parseFloat(document.getElementById('ac-va').value) || 0
+                });
+
+                if (res.success) {
+                    showAlert('Funcionario cadastrado com sucesso! ID: ' + res.id, 'success', 'alert-cadastrar');
+                    document.getElementById('admin-cadastro-form').reset();
+                } else {
+                    showAlert(res.error, 'error', 'alert-cadastrar');
+                }
+            } catch (err) {
+                showAlert('Erro ao cadastrar', 'error', 'alert-cadastrar');
+            }
+        });
+
+        // CPF mask
+        document.getElementById('ac-cpf').addEventListener('input', function(e) {
+            let v = e.target.value.replace(/\D/g, '');
+            if (v.length > 11) v = v.slice(0, 11);
+            if (v.length > 9) v = v.replace(/(\d{3})(\d{3})(\d{3})(\d{1,2})/, '$1.$2.$3-$4');
+            else if (v.length > 6) v = v.replace(/(\d{3})(\d{3})(\d{1,3})/, '$1.$2.$3');
+            else if (v.length > 3) v = v.replace(/(\d{3})(\d{1,3})/, '$1.$2');
+            e.target.value = v;
+        });
+
+        // ===== DESEMPENHO =====
+        async function loadDesempenho() {
+            try {
+                const res = await API.get('api/admin.php?action=desempenho&ano=2026');
+                const data = res.desempenho || [];
+
+                document.getElementById('desempenho-table').innerHTML = data.map(d => `
+                    <tr>
+                        <td>${MESES[d.mes - 1]}</td>
+                        <td>${formatCurrency(d.receita)}</td>
+                        <td>${formatCurrency(d.despesas)}</td>
+                        <td style="color: ${d.lucro >= 0 ? 'var(--success)' : 'var(--danger)'}; font-weight: 600;">${formatCurrency(d.lucro)}</td>
+                        <td>${d.num_funcionarios}</td>
+                    </tr>
+                `).join('');
+
+                // Network chart
+                const labels = data.map(d => MESES[d.mes - 1].substring(0, 3));
+                const ctx = document.getElementById('chart-network');
+                if (ctx._chart) ctx._chart.destroy();
+                ctx._chart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels,
+                        datasets: [
+                            {
+                                label: 'Receita',
+                                data: data.map(d => parseFloat(d.receita)),
+                                borderColor: '#1a56db',
+                                backgroundColor: 'rgba(26,86,219,0.15)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 8,
+                                pointBackgroundColor: '#1a56db',
+                                borderWidth: 3
+                            },
+                            {
+                                label: 'Lucro',
+                                data: data.map(d => parseFloat(d.lucro)),
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16,185,129,0.15)',
+                                fill: true,
+                                tension: 0.4,
+                                pointRadius: 8,
+                                pointBackgroundColor: '#10b981',
+                                borderWidth: 3
+                            },
+                            {
+                                label: 'N Funcionarios (x1000)',
+                                data: data.map(d => d.num_funcionarios * 1000),
+                                borderColor: '#f59e0b',
+                                borderDash: [5, 5],
+                                tension: 0.4,
+                                pointRadius: 6,
+                                pointBackgroundColor: '#f59e0b',
+                                borderWidth: 2
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        plugins: {
+                            legend: { position: 'top' },
+                            title: { display: true, text: 'Crescimento Empresarial', font: { size: 16 } }
+                        },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: { callback: v => 'R$ ' + (v/1000).toFixed(0) + 'k' }
+                            }
+                        }
+                    }
+                });
+            } catch (err) {
+                console.error('Erro ao carregar desempenho');
+            }
+        }
+
+        // ===== CHAT =====
+        async function loadAdminContacts() {
+            try {
+                const res = await API.get('api/chat.php?action=contatos');
+                const contacts = res.contatos || [];
+                const list = document.getElementById('admin-contacts-list');
+
+                list.innerHTML = contacts.map(c => `
+                    <div class="chat-contact-item" onclick="adminSelectContact(${JSON.stringify(c).replace(/"/g, '&quot;')}, this)">
+                        <div class="contact-avatar">${getInitials(c.nome)}</div>
+                        <div class="contact-info">
+                            <h4>${c.nome}</h4>
+                            <p>${c.cargo || c.departamento || 'Funcionario'}</p>
+                        </div>
+                        ${c.nao_lidas > 0 ? `<span class="badge">${c.nao_lidas}</span>` : ''}
+                    </div>
+                `).join('');
+
+                if (contacts.length === 0) {
+                    list.innerHTML = '<p style="padding:20px; color: var(--gray-400); text-align:center;">Nenhum funcionario cadastrado</p>';
+                }
+            } catch (err) {
+                console.error('Erro ao carregar contatos');
+            }
+        }
+
+        function adminSelectContact(contact, el) {
+            adminSelectedContact = contact;
+            document.getElementById('admin-chat-header').style.display = 'flex';
+            document.getElementById('admin-chat-input').style.display = 'flex';
+            document.getElementById('admin-chat-avatar').textContent = getInitials(contact.nome);
+            document.getElementById('admin-chat-name').textContent = contact.nome;
+            document.getElementById('admin-chat-role').textContent = contact.cargo || '';
+
+            document.querySelectorAll('#admin-contacts-list .chat-contact-item').forEach(e => e.classList.remove('active'));
+            el.classList.add('active');
+
+            adminLoadMessages();
+            if (adminChatInterval) clearInterval(adminChatInterval);
+            adminChatInterval = setInterval(adminLoadMessages, 5000);
+        }
+
+        async function adminLoadMessages() {
+            if (!adminSelectedContact) return;
+            try {
+                const res = await API.get(`api/chat.php?action=listar&outro_id=${adminSelectedContact.id}`);
+                const msgs = res.mensagens || [];
+                const container = document.getElementById('admin-chat-messages');
+
+                if (msgs.length === 0) {
+                    container.innerHTML = '<div class="chat-empty">Nenhuma mensagem ainda</div>';
+                    return;
+                }
+
+                container.innerHTML = msgs.map(m => {
+                    const isSent = m.remetente_id == user.id;
+                    const time = new Date(m.created_at).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+                    return `<div class="chat-message ${isSent ? 'sent' : 'received'}">${m.mensagem}<div class="time">${time}</div></div>`;
+                }).join('');
+                container.scrollTop = container.scrollHeight;
+            } catch (err) {
+                console.error('Erro ao carregar mensagens');
+            }
+        }
+
+        async function adminEnviarMsg() {
+            const input = document.getElementById('admin-msg-input');
+            const msg = input.value.trim();
+            if (!msg || !adminSelectedContact) return;
+
+            input.value = '';
+            try {
+                await API.post('api/chat.php?action=enviar', {
+                    destinatario_id: adminSelectedContact.id,
+                    mensagem: msg
+                });
+                adminLoadMessages();
+            } catch (err) {
+                showAlert('Erro ao enviar mensagem', 'error');
+            }
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('open');
+        }
+    </script>
+</body>
+</html>
